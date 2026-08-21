@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mystique African Couture — Sales &amp; Profitability Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#1C2321; --paper:#F6F5F0; --navy:#12324D; --navy-deep:#0A2036;
+    --gold:#C9973A; --line:#DAD5C8; --muted:#5E6A66; --green:#1E7A4C; --red:#B0432F;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Segoe UI',ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px 60px;}
+  header{background:var(--navy-deep);color:var(--paper);padding:36px 20px 30px;}
+  header .inner{max-width:960px;margin:0 auto;}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:0 0 8px;}
+  h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(26px,5.6vw,40px);line-height:1.15;margin:0 0 10px;font-weight:700;}
+  .sub{color:#CBD6DE;font-size:15px;max-width:62ch;margin:0;line-height:1.5;}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 20px;}
+  .chip{padding:7px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;font-size:13px;cursor:pointer;color:var(--muted);font-weight:600;}
+  .chip.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:0 0 32px;}
+  @media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr);}}
+  .stat{background:var(--paper);padding:18px 16px;}
+  .stat .num{font-family:Georgia,serif;font-size:24px;font-weight:700;color:var(--navy-deep);}
+  .stat .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:4px;}
+  section{margin:36px 0;}
+  h2{font-family:Georgia,serif;font-size:19px;margin:0 0 4px;border-left:4px solid var(--gold);padding-left:10px;}
+  .note{color:var(--muted);font-size:13px;margin:0 0 16px;padding-left:14px;}
+  .chart-box{background:#fff;border:1px solid var(--line);border-radius:2px;padding:16px 12px 8px;}
+  .grid2{display:grid;grid-template-columns:1fr;gap:20px;}
+  @media(min-width:720px){.grid2{grid-template-columns:1fr 1fr;}}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;}
+  thead th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:2px solid var(--ink);padding:8px;cursor:pointer;position:sticky;top:0;background:#fff;}
+  thead th:hover{color:var(--navy);}
+  tbody td{padding:7px 8px;border-bottom:1px solid var(--line);}
+  tbody tr:hover{background:#EFEDE3;}
+  .num-cell{text-align:right;font-variant-numeric:tabular-nums;}
+  .table-scroll{max-height:380px;overflow-y:auto;border:1px solid var(--line);}
+  .insight-list{padding-left:18px;margin:0;line-height:1.75;font-size:14.5px;}
+  .insight-list li{margin-bottom:6px;}
+  footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.7;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="inner">
+    <p class="eyebrow">Mystique African Couture</p>
+    <h1>Sales &amp; Profitability Dashboard</h1>
+    <p class="sub">Design and implementation of a decision-support dashboard for small business owners &mdash; turning raw monthly sales records into clear signals on what to stock more of, what to discount, and where margins are being lost.</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="controls" id="catFilters"></div>
+  <div class="stats" id="statsRow"></div>
+
+  <section>
+    <h2>Revenue vs. profit trend</h2>
+    <p class="note">Monthly totals across all product categories (or the category selected above).</p>
+    <div class="chart-box"><canvas id="trendChart" height="260"></canvas></div>
+  </section>
+
+  <section>
+    <div class="grid2">
+      <div>
+        <h2>Revenue share by category</h2>
+        <div class="chart-box"><canvas id="shareChart"></canvas></div>
+      </div>
+      <div>
+        <h2>Profit margin by category</h2>
+        <p class="note">Ranked highest to lowest margin.</p>
+        <div class="chart-box"><canvas id="marginChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Decision-making insights</h2>
+    <ul class="insight-list" id="insightList"></ul>
+  </section>
+
+  <section>
+    <h2>Full dataset</h2>
+    <p class="note">Tap a column header to sort.</p>
+    <div class="table-scroll">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th data-key="month">Month</th>
+            <th data-key="category">Category</th>
+            <th data-key="revenue" class="num-cell">Revenue (NGN)</th>
+            <th data-key="profit" class="num-cell">Profit (NGN)</th>
+            <th data-key="margin" class="num-cell">Margin %</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Data: illustrative monthly sales records for Mystique African Couture across 6 product lines (12 months) &mdash; built to demonstrate the dashboard's decision-support features. Replace with actual business records for real deployment.
+  </footer>
+</div>
+
+<script>
+const raw = [{"month": "Jan", "category": "Ready-to-Wear", "revenue": 463100, "cogs": 321400, "profit": 141700, "margin": 30.6}, {"month": "Feb", "category": "Ready-to-Wear", "revenue": 494500, "cogs": 344700, "profit": 149800, "margin": 30.29}, {"month": "Mar", "category": "Ready-to-Wear", "revenue": 483400, "cogs": 331100, "profit": 152300, "margin": 31.51}, {"month": "Apr", "category": "Ready-to-Wear", "revenue": 437600, "cogs": 297600, "profit": 140000, "margin": 31.99}, {"month": "May", "category": "Ready-to-Wear", "revenue": 435600, "cogs": 297500, "profit": 138100, "margin": 31.7}, {"month": "Jun", "category": "Ready-to-Wear", "revenue": 438700, "cogs": 305300, "profit": 133400, "margin": 30.41}, {"month": "Jul", "category": "Ready-to-Wear", "revenue": 520000, "cogs": 346800, "profit": 173200, "margin": 33.31}, {"month": "Aug", "category": "Ready-to-Wear", "revenue": 443900, "cogs": 306700, "profit": 137200, "margin": 30.91}, {"month": "Sep", "category": "Ready-to-Wear", "revenue": 492200, "cogs": 325800, "profit": 166400, "margin": 33.81}, {"month": "Oct", "category": "Ready-to-Wear", "revenue": 487400, "cogs": 333400, "profit": 154000, "margin": 31.6}, {"month": "Nov", "category": "Ready-to-Wear", "revenue": 630900, "cogs": 440400, "profit": 190500, "margin": 30.19}, {"month": "Dec", "category": "Ready-to-Wear", "revenue": 771600, "cogs": 530900, "profit": 240700, "margin": 31.19}, {"month": "Jan", "category": "Bespoke/Custom Orders", "revenue": 575900, "cogs": 325400, "profit": 250500, "margin": 43.5}, {"month": "Feb", "category": "Bespoke/Custom Orders", "revenue": 596300, "cogs": 320200, "profit": 276100, "margin": 46.3}, {"month": "Mar", "category": "Bespoke/Custom Orders", "revenue": 580400, "cogs": 317500, "profit": 262900, "margin": 45.3}, {"month": "Apr", "category": "Bespoke/Custom Orders", "revenue": 764700, "cogs": 424400, "profit": 340300, "margin": 44.5}, {"month": "May", "category": "Bespoke/Custom Orders", "revenue": 625900, "cogs": 354900, "profit": 271000, "margin": 43.3}, {"month": "Jun", "category": "Bespoke/Custom Orders", "revenue": 565400, "cogs": 317800, "profit": 247600, "margin": 43.79}, {"month": "Jul", "category": "Bespoke/Custom Orders", "revenue": 642400, "cogs": 355200, "profit": 287200, "margin": 44.71}, {"month": "Aug", "category": "Bespoke/Custom Orders", "revenue": 597000, "cogs": 326600, "profit": 270400, "margin": 45.29}, {"month": "Sep", "category": "Bespoke/Custom Orders", "revenue": 614200, "cogs": 342700, "profit": 271500, "margin": 44.2}, {"month": "Oct", "category": "Bespoke/Custom Orders", "revenue": 656500, "cogs": 355800, "profit": 300700, "margin": 45.8}, {"month": "Nov", "category": "Bespoke/Custom Orders", "revenue": 823600, "cogs": 450500, "profit": 373100, "margin": 45.3}, {"month": "Dec", "category": "Bespoke/Custom Orders", "revenue": 1059300, "cogs": 566700, "profit": 492600, "margin": 46.5}, {"month": "Jan", "category": "Ankara & Fabrics", "revenue": 313800, "cogs": 237900, "profit": 75900, "margin": 24.19}, {"month": "Feb", "category": "Ankara & Fabrics", "revenue": 328800, "cogs": 251500, "profit": 77300, "margin": 23.51}, {"month": "Mar", "category": "Ankara & Fabrics", "revenue": 295100, "cogs": 218400, "profit": 76700, "margin": 25.99}, {"month": "Apr", "category": "Ankara & Fabrics", "revenue": 279100, "cogs": 209300, "profit": 69800, "margin": 25.01}, {"month": "May", "category": "Ankara & Fabrics", "revenue": 272400, "cogs": 202400, "profit": 70000, "margin": 25.7}, {"month": "Jun", "category": "Ankara & Fabrics", "revenue": 315900, "cogs": 236000, "profit": 79900, "margin": 25.29}, {"month": "Jul", "category": "Ankara & Fabrics", "revenue": 370900, "cogs": 280800, "profit": 90100, "margin": 24.29}, {"month": "Aug", "category": "Ankara & Fabrics", "revenue": 311700, "cogs": 232500, "profit": 79200, "margin": 25.41}, {"month": "Sep", "category": "Ankara & Fabrics", "revenue": 304800, "cogs": 229200, "profit": 75600, "margin": 24.8}, {"month": "Oct", "category": "Ankara & Fabrics", "revenue": 320400, "cogs": 234500, "profit": 85900, "margin": 26.81}, {"month": "Nov", "category": "Ankara & Fabrics", "revenue": 298400, "cogs": 221700, "profit": 76700, "margin": 25.7}, {"month": "Dec", "category": "Ankara & Fabrics", "revenue": 355700, "cogs": 263900, "profit": 91800, "margin": 25.81}, {"month": "Jan", "category": "Accessories", "revenue": 185300, "cogs": 107500, "profit": 77800, "margin": 41.99}, {"month": "Feb", "category": "Accessories", "revenue": 191600, "cogs": 116700, "profit": 74900, "margin": 39.09}, {"month": "Mar", "category": "Accessories", "revenue": 175900, "cogs": 104300, "profit": 71600, "margin": 40.7}, {"month": "Apr", "category": "Accessories", "revenue": 162800, "cogs": 98000, "profit": 64800, "margin": 39.8}, {"month": "May", "category": "Accessories", "revenue": 168000, "cogs": 103300, "profit": 64700, "margin": 38.51}, {"month": "Jun", "category": "Accessories", "revenue": 164100, "cogs": 96700, "profit": 67400, "margin": 41.07}, {"month": "Jul", "category": "Accessories", "revenue": 166700, "cogs": 101700, "profit": 65000, "margin": 38.99}, {"month": "Aug", "category": "Accessories", "revenue": 176100, "cogs": 103000, "profit": 73100, "margin": 41.51}, {"month": "Sep", "category": "Accessories", "revenue": 164900, "cogs": 99300, "profit": 65600, "margin": 39.78}, {"month": "Oct", "category": "Accessories", "revenue": 181800, "cogs": 106400, "profit": 75400, "margin": 41.47}, {"month": "Nov", "category": "Accessories", "revenue": 248900, "cogs": 145600, "profit": 103300, "margin": 41.5}, {"month": "Dec", "category": "Accessories", "revenue": 275200, "cogs": 165900, "profit": 109300, "margin": 39.72}, {"month": "Jan", "category": "Bridal Wear", "revenue": 340100, "cogs": 164900, "profit": 175200, "margin": 51.51}, {"month": "Feb", "category": "Bridal Wear", "revenue": 382000, "cogs": 196300, "profit": 185700, "margin": 48.61}, {"month": "Mar", "category": "Bridal Wear", "revenue": 327300, "cogs": 167300, "profit": 160000, "margin": 48.88}, {"month": "Apr", "category": "Bridal Wear", "revenue": 497000, "cogs": 249000, "profit": 248000, "margin": 49.9}, {"month": "May", "category": "Bridal Wear", "revenue": 356200, "cogs": 181300, "profit": 174900, "margin": 49.1}, {"month": "Jun", "category": "Bridal Wear", "revenue": 315300, "cogs": 158600, "profit": 156700, "margin": 49.7}, {"month": "Jul", "category": "Bridal Wear", "revenue": 477200, "cogs": 237200, "profit": 240000, "margin": 50.29}, {"month": "Aug", "category": "Bridal Wear", "revenue": 381700, "cogs": 187800, "profit": 193900, "margin": 50.8}, {"month": "Sep", "category": "Bridal Wear", "revenue": 351100, "cogs": 173800, "profit": 177300, "margin": 50.5}, {"month": "Oct", "category": "Bridal Wear", "revenue": 362300, "cogs": 187700, "profit": 174600, "margin": 48.19}, {"month": "Nov", "category": "Bridal Wear", "revenue": 378000, "cogs": 184800, "profit": 193200, "margin": 51.11}, {"month": "Dec", "category": "Bridal Wear", "revenue": 526700, "cogs": 257000, "profit": 269700, "margin": 51.21}, {"month": "Jan", "category": "Corporate Wear", "revenue": 279800, "cogs": 197000, "profit": 82800, "margin": 29.59}, {"month": "Feb", "category": "Corporate Wear", "revenue": 202600, "cogs": 140800, "profit": 61800, "margin": 30.5}, {"month": "Mar", "category": "Corporate Wear", "revenue": 200700, "cogs": 143900, "profit": 56800, "margin": 28.3}, {"month": "Apr", "category": "Corporate Wear", "revenue": 207200, "cogs": 147900, "profit": 59300, "margin": 28.62}, {"month": "May", "category": "Corporate Wear", "revenue": 213000, "cogs": 152900, "profit": 60100, "margin": 28.22}, {"month": "Jun", "category": "Corporate Wear", "revenue": 198000, "cogs": 141400, "profit": 56600, "margin": 28.59}, {"month": "Jul", "category": "Corporate Wear", "revenue": 202500, "cogs": 142800, "profit": 59700, "margin": 29.48}, {"month": "Aug", "category": "Corporate Wear", "revenue": 199100, "cogs": 136400, "profit": 62700, "margin": 31.49}, {"month": "Sep", "category": "Corporate Wear", "revenue": 270000, "cogs": 192800, "profit": 77200, "margin": 28.59}, {"month": "Oct", "category": "Corporate Wear", "revenue": 209100, "cogs": 147600, "profit": 61500, "margin": 29.41}, {"month": "Nov", "category": "Corporate Wear", "revenue": 214000, "cogs": 153000, "profit": 61000, "margin": 28.5}, {"month": "Dec", "category": "Corporate Wear", "revenue": 235400, "cogs": 160100, "profit": 75300, "margin": 31.99}];
+const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const categories = [...new Set(raw.map(r=>r.category))];
+let activeCat = "ALL";
+
+const fmt = n => "₦" + n.toLocaleString();
+
+function filtered(){
+  return activeCat === "ALL" ? raw : raw.filter(r=>r.category===activeCat);
+}
+
+function renderFilters(){
+  const el = document.getElementById('catFilters');
+  const chips = ["ALL", ...categories];
+  el.innerHTML = chips.map(c=>`<div class="chip ${c===activeCat?'active':''}" data-cat="${c}">${c==="ALL"?"All categories":c}</div>`).join('');
+  el.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      activeCat = chip.dataset.cat;
+      renderAll();
+    });
+  });
+}
+
+let trendChart, shareChart, marginChart;
+
+function renderStats(){
+  const rows = filtered();
+  const totRev = rows.reduce((s,r)=>s+r.revenue,0);
+  const totProfit = rows.reduce((s,r)=>s+r.profit,0);
+  const avgMargin = (totProfit/totRev*100).toFixed(1);
+  const byMonth = {};
+  rows.forEach(r=>{ byMonth[r.month] = (byMonth[r.month]||0) + r.revenue; });
+  const bestMonth = Object.entries(byMonth).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat"><div class="num">${fmt(totRev)}</div><div class="lbl">Total revenue (12 mo)</div></div>
+    <div class="stat"><div class="num">${fmt(totProfit)}</div><div class="lbl">Total profit (12 mo)</div></div>
+    <div class="stat"><div class="num">${avgMargin}%</div><div class="lbl">Overall profit margin</div></div>
+    <div class="stat"><div class="num">${bestMonth[0]}</div><div class="lbl">Best month by revenue</div></div>
+  `;
+}
+
+function renderTrend(){
+  const rows = filtered();
+  const revByMonth = months.map(m => rows.filter(r=>r.month===m).reduce((s,r)=>s+r.revenue,0));
+  const profitByMonth = months.map(m => rows.filter(r=>r.month===m).reduce((s,r)=>s+r.profit,0));
+  if(trendChart) trendChart.destroy();
+  trendChart = new Chart(document.getElementById('trendChart'), {
+    type:'line',
+    data:{ labels: months, datasets:[
+      {label:'Revenue', data:revByMonth, borderColor:'#12324D', backgroundColor:'rgba(18,50,77,0.08)', fill:true, tension:0.3},
+      {label:'Profit', data:profitByMonth, borderColor:'#C9973A', backgroundColor:'rgba(201,151,58,0.15)', fill:true, tension:0.3}
+    ]},
+    options:{ plugins:{legend:{position:'bottom'}}, scales:{ y:{ ticks:{ callback:v=>'₦'+(v/1000)+'k' }, grid:{color:'#EAE6D9'} }, x:{grid:{display:false}} } }
+  });
+}
+
+function renderShare(){
+  const totals = categories.map(c => raw.filter(r=>r.category===c).reduce((s,r)=>s+r.revenue,0));
+  if(shareChart) shareChart.destroy();
+  shareChart = new Chart(document.getElementById('shareChart'), {
+    type:'doughnut',
+    data:{ labels: categories, datasets:[{ data: totals, backgroundColor:['#12324D','#C9973A','#1E7A4C','#B0432F','#5E6A66','#7C99AC'] }] },
+    options:{ plugins:{legend:{position:'bottom', labels:{boxWidth:12, font:{size:11}}}} }
+  });
+}
+
+function renderMargin(){
+  const avg = categories.map(c=>{
+    const rows = raw.filter(r=>r.category===c);
+    const rev = rows.reduce((s,r)=>s+r.revenue,0);
+    const profit = rows.reduce((s,r)=>s+r.profit,0);
+    return { cat:c, margin: +(profit/rev*100).toFixed(2) };
+  }).sort((a,b)=>b.margin-a.margin);
+  if(marginChart) marginChart.destroy();
+  marginChart = new Chart(document.getElementById('marginChart'), {
+    type:'bar',
+    data:{ labels: avg.map(a=>a.cat), datasets:[{ data: avg.map(a=>a.margin), backgroundColor:'#1E7A4C', borderRadius:3 }] },
+    options:{ indexAxis:'y', plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>ctx.parsed.x+'% margin'}}}, scales:{ x:{title:{display:true,text:'Margin (%)'}, grid:{color:'#EAE6D9'}}, y:{grid:{display:false}, ticks:{font:{size:10.5}}} } }
+  });
+}
+
+function renderInsights(){
+  const catStats = categories.map(c=>{
+    const rows = raw.filter(r=>r.category===c);
+    const rev = rows.reduce((s,r)=>s+r.revenue,0);
+    const profit = rows.reduce((s,r)=>s+r.profit,0);
+    return { cat:c, rev, profit, margin: +(profit/rev*100).toFixed(1) };
+  });
+  const byMargin = [...catStats].sort((a,b)=>b.margin-a.margin);
+  const byRev = [...catStats].sort((a,b)=>b.rev-a.rev);
+  const highMarginLowRev = [...catStats].sort((a,b)=>b.margin-a.margin)[0];
+  const monthTotals = {};
+  raw.forEach(r=>{ monthTotals[r.month] = (monthTotals[r.month]||0)+r.revenue; });
+  const bestM = Object.entries(monthTotals).sort((a,b)=>b[1]-a[1])[0];
+  const worstM = Object.entries(monthTotals).sort((a,b)=>a[1]-b[1])[0];
+
+  document.getElementById('insightList').innerHTML = `
+    <li><strong>${byRev[0].cat}</strong> drives the most revenue (${fmt(byRev[0].rev)}), but <strong>${byMargin[0].cat}</strong> has the highest profit margin (${byMargin[0].margin}%) &mdash; worth promoting harder even though it sells less volume.</li>
+    <li><strong>${byMargin[byMargin.length-1].cat}</strong> has the thinnest margin (${byMargin[byMargin.length-1].margin}%) despite solid revenue &mdash; a candidate for supplier renegotiation or a small price adjustment.</li>
+    <li><strong>${bestM[0]}</strong> was the strongest month (${fmt(bestM[1])}) and <strong>${worstM[0]}</strong> the weakest (${fmt(worstM[1])}) &mdash; useful for planning stock levels and cash flow around seasonal swings.</li>
+    <li>Revenue and profit don't move together perfectly &mdash; a category can look good on the revenue chart while quietly eating margin. This is exactly the kind of gap a dashboard surfaces that a raw sales register won't.</li>
+  `;
+}
+
+function renderTable(){
+  const rows = [...filtered()];
+  document.getElementById('tableBody').innerHTML = rows.map(r=>`
+    <tr>
+      <td>${r.month}</td>
+      <td>${r.category}</td>
+      <td class="num-cell">${fmt(r.revenue)}</td>
+      <td class="num-cell">${fmt(r.profit)}</td>
+      <td class="num-cell">${r.margin.toFixed(2)}</td>
+    </tr>`).join('');
+}
+
+let sortState = {key:null, dir:1};
+document.querySelectorAll('th[data-key]').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const key = th.dataset.key;
+    sortState.dir = (sortState.key===key) ? -sortState.dir : 1;
+    sortState.key = key;
+    const rows = filtered().sort((a,b)=>{
+      let av=a[key], bv=b[key];
+      if(typeof av === 'string') return sortState.dir * av.localeCompare(bv);
+      return sortState.dir * (av-bv);
+    });
+    document.getElementById('tableBody').innerHTML = rows.map(r=>`
+      <tr><td>${r.month}</td><td>${r.category}</td><td class="num-cell">${fmt(r.revenue)}</td><td class="num-cell">${fmt(r.profit)}</td><td class="num-cell">${r.margin.toFixed(2)}</td></tr>`).join('');
+  });
+});
+
+function renderAll(){
+  renderFilters();
+  renderStats();
+  renderTrend();
+  renderTable();
+}
+renderAll();
+renderShare();
+renderMargin();
+renderInsights();
+</script>
+</body>
+</html>
